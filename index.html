@@ -471,7 +471,7 @@ labels.forEach(l=>{const c=document.createElement('canvas'),x=c.getContext('2d')
  l.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,l.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);l.r=w/76;});
 
 /* ---- 狀態 ---- */
-const on={tables:true,chairs:true,equipment:true,decor:true,ceiling:true,labels:true,screen:false,sdoor:false,reflect:true,dims:false};
+const on={tables:true,chairs:true,equipment:true,decor:true,ceiling:true,labels:true,screen:false,sdoor:false,reflect:true,dims:true};
 let curt='curtHalf',top=false;
 const EYE=1.6,cam={x:5.8,y:2.4,feet:0,yaw:0,pitch:-.04},tv={x:6.2,y:13.9,h:31};
 const vis=l=>l==='base'||l==='floor'||l==='glass'?true:l==='sdoor'?!on.sdoor:l==='sdoorOpen'?on.sdoor:l.startsWith('curt')?l===curt:l.startsWith('dims')?on.dims&&!top&&(l==='dimsH'||(l==='dimsV'||l==='dimsEq'&&on.equipment||l==='dimsScr'&&on.screen)):!!on[l];
@@ -526,7 +526,8 @@ function inside(x,y){return ZONES.some(z=>x>z[0]&&x<z[2]&&y>z[1]&&y<z[3]);}
 /* ---- 選單 ---- */
 const LAY=[['tables','桌子','1'],['chairs','椅子、長椅','2'],['equipment','設備（鋼琴、音響、投影機等）','3'],['decor','書本與擺設','4'],['screen','放下投影幕','5'],['sdoor','打開儲藏室門','6'],['ceiling','天花板','7'],['labels','空間名稱','8'],['dims','尺寸箭頭（含高度）','9'],['reflect','地板倒影',''] ];
 const inp={};LAY.forEach(k=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=on[k[0]];i.id='l-'+k[0];inp[k[0]]=i;l.append(i,document.createTextNode(k[1]));if(k[2]){const b=document.createElement('kbd');b.textContent=k[2];l.append(b);}i.addEventListener('change',()=>{setLayer(k[0],i.checked);i.blur();});$('#layers').append(l);});
-function setLayer(k,v){on[k]=v;inp[k].checked=v;if(k==='tables'||k==='chairs'||k==='equipment')mapSrc();if(k==='dims'&&v)hint('紅色：初稿手寫　藍色：照片或磁磚量得　（估）：誤差可能到 0.5 m',7000);if(!top&&blocked(cam.x,cam.y,cam.feet))unstick();touch();}
+const dimHint=()=>hint('紅色：初稿手寫　藍色：照片或磁磚量得　（估）：誤差可能到 0.5 m',7000);
+function setLayer(k,v){on[k]=v;inp[k].checked=v;if(k==='tables'||k==='chairs'||k==='equipment')mapSrc();if(k==='dims'&&v)dimHint();if(!top&&blocked(cam.x,cam.y,cam.feet))unstick();touch();}
 function unstick(){for(let r=.1;r<3;r+=.1)for(let a=0;a<6.28;a+=.4){const x=cam.x+r*Math.cos(a),y=cam.y+r*Math.sin(a);if(inside(x,y)&&!blocked(x,y,cam.feet)){cam.x=x;cam.y=y;return;}}}
 function curtUI(){document.querySelectorAll('#curt button').forEach(b=>b.classList.toggle('on',b.dataset.v===curt));}
 document.querySelectorAll('#curt button').forEach(b=>b.addEventListener('click',()=>{curt=b.dataset.v;curtUI();touch();b.blur();}));curtUI();
@@ -552,7 +553,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(top){tv.h=Math.max(6,Math.
 const st=$('#stick'),kn=st.querySelector('i');let js={x:0,y:0};if(matchMedia('(pointer:coarse)').matches){st.style.display='block';$('#how').innerHTML='按住左下角的圓盤走動，在畫面上滑動可以看四周。<br>左上角選單可以開關桌子、椅子、設備和尺寸箭頭。<br>右上角小地圖點一下就能過去，下方可以下載平面圖。';}
 const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-62)/50,y=(e.clientY-r.top-62)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}js={x,y};kn.style.transform=`translate(${x*36}px,${y*36}px)`;touch();};
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);sm(e);});st.addEventListener('pointermove',e=>{if(st.hasPointerCapture(e.pointerId))sm(e);});['pointerup','pointercancel'].forEach(t=>st.addEventListener(t,()=>{js={x:0,y:0};kn.style.transform='';}));
-$('#go').addEventListener('click',()=>{$('#start').style.display='none';if(!matchMedia('(pointer:coarse)').matches)lock();touch();});
+$('#go').addEventListener('click',()=>{$('#start').style.display='none';if(on.dims)dimHint();if(!matchMedia('(pointer:coarse)').matches)lock();touch();});
 /* ---- 主迴圈 ---- */
 let last=0;
 function step(dt){let fx=0,fy=0;const k=c=>keys.has(c);if(k('KeyW')||k('ArrowUp'))fy+=1;if(k('KeyS')||k('ArrowDown'))fy-=1;if(k('KeyD')||k('ArrowRight'))fx+=1;if(k('KeyA')||k('ArrowLeft'))fx-=1;fx+=js.x;fy-=js.y;const l=Math.hypot(fx,fy);
